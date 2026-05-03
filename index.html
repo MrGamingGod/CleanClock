@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/x-icon" href="Mahith Inc. - Circle Logo (no bg).png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clock</title>
+
+<style>
+:root {
+    --bg: #ffffff;
+    --text: #111;
+}
+
+body.dark {
+    --bg: #0e0e0e;
+    --text: #f5f5f5;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    transition: background 0.4s ease, color 0.4s ease;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+/* Clock layout */
+#clock {
+    display: flex;
+    gap: 0.2em;
+    font-size: clamp(4rem, 12vw, 12rem);
+    font-weight: 600;
+}
+
+/* Each digit container */
+.digit {
+    position: relative;
+    width: 0.65em;
+    height: 1em;
+    overflow: hidden;
+}
+
+.digit span {
+    position: absolute;
+    width: 100%;
+    text-align: center;
+    left: 0;
+    top: 0;
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.3s ease;
+}
+
+/* Animation states */
+.enter {
+    transform: translateY(100%);
+    opacity: 0;
+}
+
+.enter-active {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+.exit {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+.exit-active {
+    transform: translateY(-100%);
+    opacity: 0;
+}
+
+/* Controls */
+button {
+    position: absolute;
+    top: 20px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 1.4rem;
+    cursor: pointer;
+    padding: 10px;
+    border-radius: 10px;
+    transition: background 0.3s ease, transform 0.2s ease;
+}
+
+button:hover {
+    transform: scale(1.1);
+    background: rgba(0,0,0,0.08);
+}
+
+body.dark button:hover {
+    background: rgba(255,255,255,0.1);
+}
+
+#themeToggle { left: 20px; }
+#secondsToggle { right: 20px; }
+</style>
+</head>
+
+<body>
+
+<button id="themeToggle">🌙</button>
+<button id="secondsToggle">⏱️</button>
+
+<div id="clock"></div>
+
+<script>
+const clock = document.getElementById("clock");
+const themeToggle = document.getElementById("themeToggle");
+const secondsToggle = document.getElementById("secondsToggle");
+
+let showSeconds = true;
+let prevTime = "";
+
+/* Create digit elements */
+function createDigits(str) {
+    clock.innerHTML = "";
+    str.split("").forEach(char => {
+        const d = document.createElement("div");
+        d.className = "digit";
+        d.dataset.value = char;
+
+        const span = document.createElement("span");
+        span.textContent = char;
+
+        d.appendChild(span);
+        clock.appendChild(d);
+    });
+}
+
+/* Animate digit change */
+function updateDigits(newStr) {
+    const digits = clock.children;
+
+    newStr.split("").forEach((char, i) => {
+        const d = digits[i];
+        if (!d) return;
+
+        if (d.dataset.value !== char) {
+            const oldSpan = d.querySelector("span");
+
+            const newSpan = document.createElement("span");
+            newSpan.textContent = char;
+            newSpan.className = "enter";
+
+            d.appendChild(newSpan);
+
+            requestAnimationFrame(() => {
+                newSpan.classList.add("enter-active");
+                oldSpan.classList.add("exit-active");
+            });
+
+            setTimeout(() => {
+                oldSpan.remove();
+                newSpan.classList.remove("enter", "enter-active");
+            }, 350);
+
+            d.dataset.value = char;
+        }
+    });
+}
+
+/* Get time string */
+function getTime() {
+    const now = new Date();
+
+    let h = String(now.getHours()).padStart(2, "0");
+    let m = String(now.getMinutes()).padStart(2, "0");
+    let s = String(now.getSeconds()).padStart(2, "0");
+
+    return showSeconds ? `${h}:${m}:${s}` : `${h}:${m}`;
+}
+
+/* Update loop */
+function tick() {
+    const t = getTime();
+
+    if (!prevTime) {
+        createDigits(t);
+    } else {
+        updateDigits(t);
+    }
+
+    prevTime = t;
+}
+
+setInterval(tick, 1000);
+tick();
+
+/* Theme toggle */
+themeToggle.onclick = () => {
+    document.body.classList.toggle("dark");
+    themeToggle.textContent =
+        document.body.classList.contains("dark") ? "☀️" : "🌙";
+};
+
+/* Seconds toggle */
+secondsToggle.onclick = () => {
+    showSeconds = !showSeconds;
+    prevTime = "";
+    secondsToggle.textContent = showSeconds ? "⏱️" : "🕒";
+};
+</script>
+
+</body>
+</html>
