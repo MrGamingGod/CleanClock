@@ -2,9 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<link rel="icon" type="image/x-icon" href="Mahith Inc. - Circle Logo (no bg).png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Clock</title>
+<title>Smooth Clock Fixed</title>
 
 <style>
 :root {
@@ -35,19 +34,20 @@ body {
     overflow: hidden;
 }
 
-/* Clock layout */
+/* CLOCK */
 #clock {
     display: flex;
-    gap: 0.2em;
+    gap: 0.15em;
     font-size: clamp(4rem, 12vw, 12rem);
     font-weight: 600;
+    line-height: 1.1; /* FIX: prevents clipping */
 }
 
-/* Each digit container */
+/* DIGITS */
 .digit {
     position: relative;
     width: 0.65em;
-    height: 1em;
+    height: 1.2em; /* FIX: extra vertical space */
     overflow: hidden;
 }
 
@@ -57,11 +57,10 @@ body {
     text-align: center;
     left: 0;
     top: 0;
-    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-                opacity 0.3s ease;
+    transform: translateY(0);
 }
 
-/* Animation states */
+/* animation */
 .enter {
     transform: translateY(100%);
     opacity: 0;
@@ -70,19 +69,18 @@ body {
 .enter-active {
     transform: translateY(0);
     opacity: 1;
-}
-
-.exit {
-    transform: translateY(0);
-    opacity: 1;
+    transition: transform 0.35s cubic-bezier(0.4,0,0.2,1),
+                opacity 0.3s ease;
 }
 
 .exit-active {
     transform: translateY(-100%);
     opacity: 0;
+    transition: transform 0.35s cubic-bezier(0.4,0,0.2,1),
+                opacity 0.3s ease;
 }
 
-/* Controls */
+/* BUTTONS */
 button {
     position: absolute;
     top: 20px;
@@ -125,7 +123,7 @@ const secondsToggle = document.getElementById("secondsToggle");
 let showSeconds = true;
 let prevTime = "";
 
-/* Create digit elements */
+/* Create digits */
 function createDigits(str) {
     clock.innerHTML = "";
     str.split("").forEach(char => {
@@ -141,7 +139,7 @@ function createDigits(str) {
     });
 }
 
-/* Animate digit change */
+/* Update digits */
 function updateDigits(newStr) {
     const digits = clock.children;
 
@@ -173,7 +171,7 @@ function updateDigits(newStr) {
     });
 }
 
-/* Get time string */
+/* Time */
 function getTime() {
     const now = new Date();
 
@@ -184,7 +182,17 @@ function getTime() {
     return showSeconds ? `${h}:${m}:${s}` : `${h}:${m}`;
 }
 
-/* Update loop */
+/* FIX: accurate ticking */
+function scheduleTick() {
+    const now = Date.now();
+    const delay = 1000 - (now % 1000);
+
+    setTimeout(() => {
+        tick();
+        scheduleTick();
+    }, delay);
+}
+
 function tick() {
     const t = getTime();
 
@@ -197,20 +205,29 @@ function tick() {
     prevTime = t;
 }
 
-setInterval(tick, 1000);
+/* Start */
 tick();
+scheduleTick();
 
-/* Theme toggle */
+/* Visibility fix (tab switching) */
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+        prevTime = "";
+        tick();
+    }
+});
+
+/* Toggles */
 themeToggle.onclick = () => {
     document.body.classList.toggle("dark");
     themeToggle.textContent =
         document.body.classList.contains("dark") ? "☀️" : "🌙";
 };
 
-/* Seconds toggle */
 secondsToggle.onclick = () => {
     showSeconds = !showSeconds;
     prevTime = "";
+    tick();
     secondsToggle.textContent = showSeconds ? "⏱️" : "🕒";
 };
 </script>
